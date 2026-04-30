@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASHA Supervisor Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Include jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --secondary: #f0f4ff;
+            --danger: #dc3545;
+            --success: #198754;
+            --text-dark: #222;
+            --text-light: #666;
+            --bg-color: #f5f7fb;
+            --white: #ffffff;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            color: var(--text-dark);
+            display: flex;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: var(--white);
+            height: 100vh;
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            box-sizing: border-box;
+            position: fixed;
+        }
+
+        .sidebar h2 {
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-light);
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background-color: var(--secondary);
+            color: var(--primary);
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 40px;
+            flex: 1;
+            box-sizing: border-box;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+
+        .stat-title {
+            color: var(--text-light);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .stat-value.danger { color: var(--danger); }
+        .stat-value.primary { color: var(--primary); }
+
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--text-light);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        td {
+            font-size: 15px;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-danger { background: #f8d7da; color: var(--danger); }
+        .badge-success { background: #d1e7dd; color: var(--success); }
+        .badge-warning { background: #fff3cd; color: #856404; }
+
+        .btn {
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: #0b5ed7;
+        }
+
+        #loginScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: var(--white);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            width: 350px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Login Screen -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <h2 style="color: var(--primary); margin-top: 0;">ASHA Supervisor</h2>
+            <p style="color: var(--text-light); margin-bottom: 30px;">Login to access dashboard</p>
+            
+            <div class="input-group">
+                <label>Phone Number</label>
+                <input type="text" id="phoneInput" value="9876543210">
+            </div>
+            <div class="input-group">
+                <label>PIN Code</label>
+                <input type="password" id="pinInput" value="1234">
+            </div>
+            <button class="btn" style="width: 100%;" onclick="login()">Login to Dashboard</button>
+            <p id="loginError" style="color: var(--danger); font-size: 14px; margin-top: 15px; display: none;">Invalid credentials</p>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>🏥 ASHA Pulse</h2>
+        <div class="nav-item active" onclick="switchTab('dashboard', this)">Dashboard</div>
+        <div class="nav-item" onclick="switchTab('patients', this)">Patients</div>
+        <div class="nav-item" onclick="switchTab('reports', this)">Government Reports</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="header">
+            <h1 id="pageTitle">Supervisor Overview</h1>
+            <div class="user-profile">
+                <span style="font-weight: 600; color: var(--text-light);" id="workerName">Dr. Supervisor</span>
+                <div class="avatar">S</div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="view-section">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-title">Total Patients</div>
+                    <div class="stat-value primary" id="totalPatients">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Recent Visits (This Week)</div>
+                    <div class="stat-value" id="recentVisits">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">High Risk Alerts</div>
+                    <div class="stat-value danger" id="highRiskAlerts">0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Recent High Risk Alerts</h3>
+                    <button class="btn" onclick="fetchData()">Refresh Data</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient Name</th>
+                            <th>Visit Type</th>
+                            <th>BP (Sys/Dia)</th>
+                            <th>Risk Level</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertsTableBody">
+                        <tr><td colspan="5" style="text-align:center; color:#999;">No high risk alerts recently.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PATIENTS VIEW -->
+        <div id="view-patients" class="view-section" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">All Registered Patients</h3>
+                    <button class="btn" onclick="fetchData()">Refresh Data</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Age</th>
+                            <th>Village</th>
+                            <th>Registered On</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patientsTableBody">
+                        <tr><td colspan="5" style="text-align:center; color:#999;">Loading patients...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="view-reports" class="view-section" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Government Report Generation</h3>
+                    <button class="btn" onclick="generateReport()">Generate Monthly ANC Report</button>
+                </div>
+                <p style="color: var(--text-light); margin-top: 0;">Generate formatted reports required for the central database submission.</p>
+                <div id="reportStatus" style="margin-top: 15px; padding: 15px; background: var(--secondary); border-radius: 8px; display: none;">
+                    <!-- Report success msg -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = '';
+
+        async function login() {
+            const phone = document.getElementById('phoneInput').value;
+            const pin = document.getElementById('pinInput').value;
+            const errorEl = document.getElementById('loginError');
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, pin })
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    token = data.token;
+                    document.getElementById('workerName').innerText = data.worker.name;
+                    document.getElementById('loginScreen').style.display = 'none';
+                    fetchData();
+                } else {
+                    errorEl.innerText = data.message || 'Login failed';
+                    errorEl.style.display = 'block';
+                }
+            } catch (e) {
+                errorEl.innerText = 'Connection error';
+                errorEl.style.display = 'block';
+            }
+        }
+
+        async function fetchData() {
+            if (!token) return;
+            
+            // Visual feedback for refresh buttons
+            const refreshBtns = document.querySelectorAll('button[onclick="fetchData()"]');
+            refreshBtns.forEach(btn => btn.innerText = 'Refreshing...');
+
+            // Fetch Patients
+            try {
+                const pRes = await fetch('/api/patients', { headers: { 'Authorization': `Bearer ${token}` } });
+                const patients = await pRes.json();
+                document.getElementById('totalPatients').innerText = patients.length;
+                
+                // Populate Patients Table
+                const ptbody = document.getElementById('patientsTableBody');
+                if (patients.length > 0) {
+                    ptbody.innerHTML = '';
+                    patients.forEach(p => {
+                        ptbody.innerHTML += `
+                            <tr>
+                                <td>${p.id}</td>
+                                <td><strong style="color:var(--text-dark)">${p.name}</strong></td>
+                                <td>${p.age}</td>
+                                <td>${p.address || p.village || 'N/A'}</td>
+                                <td>${new Date(p.created_at).toLocaleDateString()}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (e) { console.error(e); }
+
+            // Fetch Visits
+            try {
+                const vRes = await fetch('/api/visits', { headers: { 'Authorization': `Bearer ${token}` } });
+                const visits = await vRes.json();
+                document.getElementById('recentVisits').innerText = visits.length;
+                
+                const highRisk = visits.filter(v => (v.systolic_bp > 140 || v.diastolic_bp > 90));
+                document.getElementById('highRiskAlerts').innerText = highRisk.length;
+
+                const tbody = document.getElementById('alertsTableBody');
+                if (highRisk.length > 0) {
+                    tbody.innerHTML = '';
+                    highRisk.forEach(v => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><strong style="color:var(--text-dark)">Patient: ${v.name || v.patient_id}</strong></td>
+                                <td>${v.visit_type || 'General'}</td>
+                                <td style="color:var(--danger); font-weight:bold;">${v.systolic_bp}/${v.diastolic_bp}</td>
+                                <td><span class="badge badge-danger">High Risk</span></td>
+                                <td>${new Date(v.recorded_at).toLocaleDateString()}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#999;">No high risk alerts recently.</td></tr>';
+                }
+            } catch (e) { console.error(e); }
+            
+            // Restore button text
+            refreshBtns.forEach(btn => btn.innerText = 'Refresh Data');
+        }
+
+        function switchTab(tabId, element) {
+            // Update Active Class
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.style.display = 'none');
+            
+            // Show targeted view
+            document.getElementById('view-' + tabId).style.display = 'block';
+
+            // Update title
+            const titles = {
+                'dashboard': 'Supervisor Overview',
+                'patients': 'Patient Directory',
+                'reports': 'Government Reports'
+            };
+            document.getElementById('pageTitle').innerText = titles[tabId];
+        }
+
+        async function generateReport() {
+            if (!token) return;
+            const statusDiv = document.getElementById('reportStatus');
+            statusDiv.style.display = 'block';
+            statusDiv.innerHTML = '<span style="color:var(--primary)">Generating report...</span>';
+
+            try {
+                const d = new Date();
+                const monthStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2, '0')}`;
+                
+                const res = await fetch(`/api/reports/generate?type=Monthly_ANC&month=${monthStr}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                const report = await res.json();
+                
+                if (res.ok) {
+                    const data = JSON.parse(report.data);
+                    statusDiv.innerHTML = `
+                        <h4 style="margin:0 0 10px 0; color:var(--success);">✅ Report Generated Successfully (ID: ${report.id})</h4>
+                        <p style="margin:5px 0;"><strong>Period:</strong> ${new Date(report.period_start).toLocaleDateString()} to ${new Date(report.period_end).toLocaleDateString()}</p>
+                        <p style="margin:5px 0;"><strong>Total ANC Visits:</strong> ${data.anc_visits}</p>
+                        <p style="margin:5px 0;"><strong>Critical Alerts Flagged:</strong> ${data.critical_alerts}</p>
+                        <button class="btn" style="margin-top: 10px; background:var(--success);" onclick='downloadPDF(${JSON.stringify(report.id)}, ${JSON.stringify(report.period_start)}, ${JSON.stringify(report.period_end)}, ${data.anc_visits}, ${data.critical_alerts})'>Download PDF</button>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `<span style="color:var(--danger)">Error: ${report.message || 'Failed to generate'}</span>`;
+                }
+            } catch (e) {
+                statusDiv.innerHTML = `<span style="color:var(--danger)">Connection error</span>`;
+            }
+        }
+
+        function downloadPDF(id, start, end, visits, alerts) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(22);
+            doc.text("Government ANC Submission Report", 20, 30);
+            
+            doc.setFontSize(16);
+            doc.text("ASHA Worker: Dr. Supervisor (North Sector)", 20, 50);
+            
+            doc.setFontSize(14);
+            doc.text("Report ID: " + id, 20, 70);
+            doc.text("Period: " + new Date(start).toLocaleDateString() + " to " + new Date(end).toLocaleDateString(), 20, 80);
+            doc.text("Total ANC Visits: " + visits, 20, 90);
+            doc.text("Critical Alerts Flagged: " + alerts, 20, 100);
+            
+            doc.setFontSize(10);
+            doc.text("Generated by ASHA Pulse Automated System - " + new Date().toLocaleString(), 20, 280);
+            
+            doc.save("ASHA_ANC_Report_" + id + ".pdf");
+        }
+    </script>
+</body>
+</html>
